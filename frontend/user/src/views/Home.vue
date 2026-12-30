@@ -2,11 +2,11 @@
   <div class="home-page min-h-screen bg-background text-foreground">
     <!-- Hero：banner，卡片模式下右侧并排最新动态 -->
     <section v-if="showHeroSection" class="relative z-10 pt-24">
-      <div class="container mx-auto grid gap-4 px-4 lg:grid-cols-12">
+      <div class="container mx-auto grid grid-cols-1 gap-4 px-4 lg:grid-cols-12">
         <div v-if="bannerLoading" class="theme-skeleton" :class="[bannerSizeClass, showNewsPanel ? 'lg:col-span-8' : 'lg:col-span-12']"></div>
         <div
           v-else
-          class="relative isolate flex flex-col justify-end overflow-hidden bg-neutral-900 p-5 md:p-9"
+          class="relative isolate flex min-w-0 flex-col justify-end overflow-hidden bg-neutral-900 p-5 md:p-8"
           :class="[bannerSizeClass, showNewsPanel ? 'lg:col-span-8' : 'lg:col-span-12']"
           @touchstart="onBannerTouchStart"
           @touchend="onBannerTouchEnd"
@@ -17,23 +17,23 @@
           <!-- 只压暗文字所在的左下角，图片其余部分保持原色 -->
           <div class="absolute inset-0 -z-10 bg-gradient-to-tr from-black/65 via-black/20 to-transparent"></div>
 
-          <h1 class="hero-title line-clamp-2 max-w-[16em] text-2xl font-bold text-white md:text-[40px]">{{ heroTitle }}</h1>
-          <p class="mt-2.5 hidden max-w-xl truncate text-[15px] text-white/80 md:block">{{ heroSubtitle }}</p>
+          <h1 class="hero-title line-clamp-2 break-words max-w-[16em] text-2xl font-bold text-white md:text-[40px]">{{ heroTitle }}</h1>
+          <p class="mt-1.5 max-w-xl truncate text-sm text-white/85 md:text-[15px]">{{ heroSubtitle }}</p>
           <button
             type="button"
-            class="mt-3.5 h-9 w-fit rounded-full bg-neutral-50 px-4 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:mt-5 md:h-10 md:px-5"
+            class="mt-3 h-10 w-fit rounded-full bg-neutral-50 px-4 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:mt-5 md:px-5"
             @click="goToHeroLink"
           >
             {{ heroPrimaryButtonText }}
           </button>
 
           <!-- 当前项是一条随自动轮播走完的进度条 -->
-          <div v-if="bannerCount > 1" class="absolute bottom-2 right-5 flex items-center gap-1.5 md:bottom-5 md:right-7">
+          <div v-if="bannerCount > 1" class="absolute bottom-1 right-4 flex items-center gap-0.5 md:bottom-5 md:right-7">
             <button
               v-for="(_, index) in banners"
               :key="`hero-dot-${index}`"
               type="button"
-              class="group/dot py-2"
+              class="group/dot px-1 py-3"
               :aria-label="t('common.switchBanner', { n: index + 1 })"
               :aria-current="index === currentBannerIndex"
               @click="selectHeroBanner(index)"
@@ -48,7 +48,7 @@
           </div>
         </div>
 
-        <aside v-if="showNewsPanel && leadPost" class="theme-float hidden flex-col overflow-hidden rounded-[28px] bg-card p-5 pb-3 lg:col-span-4 lg:flex lg:h-80">
+        <aside v-if="showNewsPanel && leadPost" class="theme-float hidden flex-col overflow-hidden rounded-[28px] bg-card p-5 pb-3 lg:col-span-4 lg:flex lg:h-72">
           <h2 class="flex items-center justify-between gap-3 px-1 text-[17px] font-bold">
             {{ t('home.latest.title') }}
             <span class="flex gap-1.5">
@@ -106,12 +106,12 @@
 
     <section class="relative z-10 py-12">
       <div class="container mx-auto px-4">
-        <div class="mb-6 flex items-end justify-between gap-4">
+        <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 class="theme-section-heading text-[1.7rem]">{{ t('home.latest.title') }}</h2>
             <p class="mt-1 text-sm text-muted-foreground">{{ t('home.latest.description') }}</p>
           </div>
-          <div class="flex items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-1.5">
             <router-link v-if="blogEnabled" to="/blog" class="theme-pill-link"><Newspaper class="mr-1 h-3.5 w-3.5" aria-hidden="true" />{{ t('nav.blog') }}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" /></router-link>
             <router-link v-if="noticeEnabled" to="/notice" class="theme-pill-link"><Bell class="mr-1 h-3.5 w-3.5" aria-hidden="true" />{{ t('nav.notice') }}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" /></router-link>
           </div>
@@ -204,7 +204,7 @@ const showNewsPanel = computed(() => latestSectionVisible.value && posts.value.l
 const leadPost = computed(() => posts.value[0])
 const postTypeIcon = (post: { type?: string }) => (post.type === 'notice' ? Bell : Newspaper)
 const postTypeLabel = (post: { type?: string }) => (post.type === 'notice' ? t('nav.notice') : t('nav.blog'))
-const bannerSizeClass = 'h-48 rounded-[22px] md:h-64 md:rounded-[28px] lg:h-80'
+const bannerSizeClass = 'h-44 rounded-2xl md:h-56 md:rounded-[24px] lg:h-72'
 
 // ==================== SEO ====================
 const route = useRoute()

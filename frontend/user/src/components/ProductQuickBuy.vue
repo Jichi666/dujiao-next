@@ -38,13 +38,14 @@
       >
         <div
           role="dialog"
+          :aria-label="t('quickBuy.title')"
           aria-modal="true"
           class="
-            w-full max-h-[85vh] flex flex-col
+            w-full max-h-[85dvh] flex flex-col
             rounded-t-2xl md:rounded-2xl
             bg-card/95 backdrop-blur-xl text-card-foreground border-t md:border
             shadow-2xl
-            md:max-w-md md:max-h-[75vh]
+            md:max-w-md md:max-h-[75dvh]
           "
           @click.stop
         >
@@ -56,7 +57,7 @@
           <!-- Desktop header bar -->
           <div class="hidden md:flex items-center justify-between px-5 pt-4 pb-0 shrink-0">
             <h2 class="text-sm font-semibold text-foreground">{{ t('quickBuy.title') }}</h2>
-            <Button type="button" variant="ghost" size="icon" class="-mr-1 text-muted-foreground" @click="close">
+            <Button type="button" variant="ghost" size="icon" :aria-label="t('announcement.close')" class="-mr-1 text-muted-foreground" @click="close">
               <X />
             </Button>
           </div>
@@ -67,18 +68,14 @@
             <div class="flex gap-3.5 mb-4">
               <!-- Image -->
               <div
-                class="w-[90px] h-[90px] md:w-[100px] md:h-[100px] rounded-xl md:rounded-2xl overflow-hidden shrink-0 border cursor-pointer"
+                class="w-16 h-16 sm:w-[90px] sm:h-[90px] md:w-[100px] md:h-[100px] rounded-xl md:rounded-2xl overflow-hidden shrink-0 border cursor-pointer"
                 @click="goToDetail"
               >
-                <img
-                  v-if="productImage"
-                  :src="productImage"
-                  :alt="productTitle"
-                  class="w-full h-full object-cover"
-                />
-                <div v-else class="w-full h-full flex items-center justify-center bg-muted">
-                  <ImageIcon class="w-7 h-7 text-muted-foreground" :stroke-width="1.5" />
-                </div>
+                <SmartImage :src="productImage" :alt="productTitle" img-class="h-full w-full object-contain">
+                  <template #fallback>
+                    <ProductMonogram :product-id="product.id" :title="productTitle" />
+                  </template>
+                </SmartImage>
               </div>
 
               <!-- Info -->
@@ -159,7 +156,7 @@
               </div>
 
               <!-- Mobile close -->
-              <Button type="button" variant="ghost" size="icon" class="md:hidden self-start -mr-1 text-muted-foreground" @click="close">
+              <Button type="button" variant="ghost" size="icon" :aria-label="t('announcement.close')" class="md:hidden self-start -mr-1 text-muted-foreground" @click="close">
                 <X />
               </Button>
             </div>
@@ -168,7 +165,7 @@
             <div class="h-px bg-border -mx-4 md:-mx-5 mb-4" />
 
             <!-- Product description -->
-            <p v-if="productDescription" class="mb-4 text-xs leading-relaxed text-muted-foreground line-clamp-3">
+            <p v-if="productDescription" class="mb-4 text-sm leading-relaxed text-muted-foreground line-clamp-3">
               {{ productDescription }}
             </p>
 
@@ -244,12 +241,13 @@
             </div>
 
             <!-- Quantity -->
-            <div class="mb-4 flex items-center gap-3">
+            <div class="mb-4 flex items-center justify-between gap-3">
               <span class="text-xs font-medium text-muted-foreground">{{ t('quickBuy.quantity') }}</span>
               <div class="flex items-center rounded-lg border overflow-hidden">
                 <button
                   type="button"
-                  class="w-9 h-9 flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
+                  class="w-10 h-10 flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
+                  :aria-label="t('checkout.decreaseQuantity')"
                   :disabled="quantity <= effectiveMin"
                   @click="quantity = Math.max(effectiveMin, quantity - 1)"
                 >
@@ -258,14 +256,16 @@
                 <input
                   type="text"
                   inputmode="numeric"
-                  class="w-12 h-9 text-center text-sm font-semibold text-foreground border-x bg-transparent outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  :aria-label="t('quickBuy.quantity')"
+                  class="w-12 h-10 text-center text-base font-semibold text-foreground border-x bg-transparent outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   :value="quantity"
                   @change="handleQuantityInput($event)"
                   @keydown.enter.prevent="($event.target as HTMLInputElement)?.blur()"
                 />
                 <button
                   type="button"
-                  class="w-9 h-9 flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
+                  class="w-10 h-10 flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
+                  :aria-label="t('checkout.increaseQuantity')"
                   :disabled="effectiveLimit !== null && quantity >= effectiveLimit"
                   @click="quantity = quantity + 1"
                 >
@@ -341,9 +341,11 @@ import { normalizeSkuId, buildSkuDisplayText } from '../utils/sku'
 import { normalizeAutoStock, resolveSkuAvailableStock, resolveSkuStockDisplay, type PublicStockDisplay } from '../utils/publicStock'
 import { useLocalized, useProductLabels } from '../composables/useProduct'
 import { toast } from '../composables/useToast'
-import { X, Image as ImageIcon, Tag, Minus, Plus, ShoppingCart } from 'lucide-vue-next'
+import { X, Tag, Minus, Plus, ShoppingCart } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import ProductMonogram from './ProductMonogram.vue'
+import SmartImage from './SmartImage.vue'
 
 const props = defineProps<{
   product: any

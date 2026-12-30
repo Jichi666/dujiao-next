@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-background pb-16 pt-24 text-foreground">
+  <div class="min-h-screen bg-background pt-24 text-foreground" :class="cartItems.length ? 'pb-28 lg:pb-16' : 'pb-16'">
     <div class="container mx-auto px-4">
       <div class="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
@@ -7,9 +7,9 @@
             {{ t('cart.title') }}
             <span v-if="totalItems" class="rounded-full bg-secondary px-2.5 py-0.5 text-sm font-semibold tabular-nums text-muted-foreground">{{ totalItems }}</span>
           </h1>
-          <p class="mt-1 text-sm text-muted-foreground">{{ t('cart.subtitle') }}</p>
+          <p v-if="cartItems.length" class="mt-1 text-sm text-muted-foreground">{{ t('cart.subtitle') }}</p>
         </div>
-        <CheckoutSteps plain current-step="cart" class="w-full sm:w-[26rem]" />
+        <CheckoutSteps v-if="cartItems.length" plain current-step="cart" class="w-full sm:w-[26rem]" />
       </div>
 
       <!-- Empty State -->
@@ -26,14 +26,18 @@
           <article
             v-for="item in cartItems"
             :key="cartItemKey(item)"
-            class="theme-float flex gap-3 rounded-[22px] bg-card p-3 md:gap-5 md:p-4"
+            class="theme-float grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-2xl bg-card p-3 md:gap-5 md:p-4"
           >
-            <router-link :to="`/products/${item.slug}`" class="h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-secondary md:h-24 md:w-24" tabindex="-1" aria-hidden="true">
-              <SmartImage :src="cartItemImage(item)" alt="" img-class="h-full w-full object-cover" />
+            <router-link :to="`/products/${item.slug}`" class="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-secondary md:h-24 md:w-24" tabindex="-1" aria-hidden="true">
+              <SmartImage :src="cartItemImage(item)" alt="" img-class="h-full w-full object-contain">
+                <template #fallback>
+                  <ProductMonogram :product-id="item.productId" :title="getLocalizedText(item.title)" />
+                </template>
+              </SmartImage>
             </router-link>
 
-            <div class="flex min-w-0 flex-1 flex-col">
-              <div class="flex items-start gap-2">
+            <div class="contents md:col-start-2 md:flex md:min-w-0 md:flex-col">
+              <div class="flex min-w-0 items-start gap-2">
                 <div class="min-w-0 flex-1">
                   <router-link :to="`/products/${item.slug}`" class="line-clamp-2 text-[15px] font-semibold leading-snug hover:underline md:text-base">
                     {{ getLocalizedText(item.title) }}
@@ -62,11 +66,12 @@
                 </button>
               </div>
 
-              <div class="mt-auto flex flex-wrap items-end justify-between gap-3 pt-3">
-                <div class="flex items-center rounded-full bg-secondary p-1">
+              <div class="col-span-2 mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3 md:border-0">
+                <div class="flex items-center rounded-xl bg-secondary">
                   <button
                     type="button"
-                    class="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-card disabled:opacity-30"
+                    class="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-card disabled:opacity-30"
+                    :aria-label="t('checkout.decreaseQuantity')"
                     :disabled="item.quantity <= itemPurchaseMin(item)"
                     @click="updateQty(item, item.quantity - 1)"
                   >
@@ -74,18 +79,19 @@
                   </button>
                   <input
                     type="number"
-                    :id="`cart-qty-${item.productId}`"
-                    :name="`cart-qty-${item.productId}`"
+                    :id="`cart-qty-${cartItemKey(item)}`"
+                    :name="`cart-qty-${cartItemKey(item)}`"
                     :aria-label="t('checkout.quantityLabel')"
                     :value="item.quantity"
                     @change="handleQtyChange(item, $event)"
                     :min="itemPurchaseMin(item)"
                     :max="itemMaxQuantity(item)"
-                    class="cart-qty-input h-8 w-11 border-none bg-transparent p-0 text-center text-sm font-semibold tabular-nums text-foreground focus:outline-none focus:ring-0"
+                    class="cart-qty-input h-10 w-11 border-none bg-transparent p-0 text-center text-base font-semibold tabular-nums text-foreground focus-visible:outline-2 focus-visible:outline-primary"
                   />
                   <button
                     type="button"
-                    class="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-card disabled:opacity-30"
+                    class="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-card disabled:opacity-30"
+                    :aria-label="t('checkout.increaseQuantity')"
                     :disabled="item.quantity >= itemMaxQuantity(item)"
                     @click="updateQty(item, item.quantity + 1)"
                   >
@@ -93,40 +99,47 @@
                   </button>
                 </div>
 
-                <div class="text-right">
+                <div class="min-w-0 text-right">
                   <p class="text-xs tabular-nums text-muted-foreground">{{ formatPrice(item.priceAmount, totalCurrency) }} × {{ item.quantity }}</p>
-                  <p class="text-[19px] font-bold leading-tight tracking-tight tabular-nums">{{ itemSubtotal(item) }}</p>
+                  <p class="break-words text-lg font-bold leading-tight tracking-tight tabular-nums">{{ itemSubtotal(item) }}</p>
                 </div>
               </div>
-              <p v-if="quantityWarning(item)" class="mt-3 rounded-xl bg-warning/10 px-3 py-2 text-xs font-medium text-warning">
+              <p v-if="quantityWarning(item)" class="col-span-2 mt-3 rounded-xl bg-warning/10 px-3 py-2 text-xs font-medium text-warning">
                 {{ quantityWarning(item) }}
               </p>
             </div>
           </article>
         </div>
 
-        <aside class="theme-float h-fit rounded-[22px] bg-card p-6 md:rounded-[28px] lg:sticky lg:top-24 lg:col-span-4">
-          <h2 class="text-[17px] font-bold">{{ t('cart.summaryTitle') }}</h2>
-          <div class="mt-4 flex items-center justify-between text-sm text-muted-foreground">
+        <aside class="theme-float h-fit rounded-2xl bg-card p-4 lg:sticky lg:top-24 lg:col-span-4 lg:p-6">
+          <div class="lg:hidden">
+            <router-link to="/products" class="inline-flex min-h-10 items-center text-sm font-semibold hover:underline">
+              {{ t('orders.continueShopping') }}
+            </router-link>
+            <p class="text-xs leading-relaxed text-muted-foreground">{{ t('cart.disclaimer') }}</p>
+          </div>
+          <h2 class="hidden text-[17px] font-bold lg:block">{{ t('cart.summaryTitle') }}</h2>
+          <div class="mt-4 hidden items-center justify-between text-sm text-muted-foreground lg:flex">
             <span>{{ t('cart.itemsCount') }}</span>
             <span class="font-semibold tabular-nums text-foreground">{{ totalItems }}</span>
           </div>
-          <div class="mt-4 flex items-baseline justify-between border-t pt-4">
-            <span class="text-sm text-muted-foreground">{{ t('cart.totalLabel') }}</span>
-            <span class="text-[32px] font-bold leading-none tracking-tight tabular-nums">
-              {{ formatPrice(totalAmount, '') }}<span class="ml-1.5 text-sm font-medium text-muted-foreground">{{ totalCurrency }}</span>
-            </span>
+          <div class="cart-summary flex items-center justify-between gap-3 lg:mt-4 lg:block lg:border-t lg:pt-4">
+            <div class="flex min-w-0 flex-col lg:flex-row lg:items-baseline lg:justify-between">
+              <span class="text-sm text-muted-foreground">{{ t('cart.totalLabel') }}</span>
+              <span class="break-words text-xl font-bold leading-tight tracking-tight tabular-nums lg:text-[28px]">
+                {{ formatPrice(totalAmount, '') }}<span class="ml-1.5 text-sm font-medium text-muted-foreground">{{ totalCurrency }}</span>
+              </span>
+            </div>
+            <div class="shrink-0 lg:mt-6 lg:space-y-2">
+              <Button as-child class="h-12 rounded-xl bg-foreground px-6 font-semibold text-background hover:bg-foreground/85 lg:w-full">
+                <router-link to="/checkout">{{ t('cart.checkout') }}</router-link>
+              </Button>
+              <Button as-child variant="secondary" class="hidden h-12 w-full rounded-xl font-semibold lg:flex">
+                <router-link to="/products">{{ t('orders.continueShopping') }}</router-link>
+              </Button>
+            </div>
           </div>
-
-          <div class="mt-6 space-y-2">
-            <Button as-child class="h-12 w-full rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85">
-              <router-link to="/checkout">{{ t('cart.checkout') }}</router-link>
-            </Button>
-            <Button as-child variant="secondary" class="h-12 w-full rounded-full font-semibold">
-              <router-link to="/products">{{ t('cart.emptyAction') }}</router-link>
-            </Button>
-          </div>
-          <p class="mt-4 text-xs leading-relaxed text-muted-foreground">{{ t('cart.disclaimer') }}</p>
+          <p class="mt-4 hidden text-xs leading-relaxed text-muted-foreground lg:block">{{ t('cart.disclaimer') }}</p>
         </aside>
       </div>
     </div>
@@ -139,6 +152,7 @@ import { Clock, Minus, Plus, Trash2, Zap } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import EmptyState from '../components/EmptyState.vue'
 import SmartImage from '../components/SmartImage.vue'
+import ProductMonogram from '../components/ProductMonogram.vue'
 import CheckoutSteps from '../components/checkout/CheckoutSteps.vue'
 import { useCart } from '../composables/useCart'
 
@@ -153,6 +167,18 @@ const {
 } = useCart()
 </script>
 <style scoped>
+@media (max-width: 1023.98px) {
+  .cart-summary {
+    position: fixed;
+    z-index: 35;
+    inset-inline: 0;
+    bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+    padding: 0.75rem 1rem;
+    background: var(--color-card);
+    border-top: 1px solid var(--color-border);
+  }
+}
+
 .cart-qty-input {
   appearance: textfield;
 }

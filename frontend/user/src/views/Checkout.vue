@@ -4,9 +4,10 @@
       <div class="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
           <h1 class="text-[28px] font-bold tracking-tight">{{ t('checkout.title') }}</h1>
-          <p class="mt-1 text-sm text-muted-foreground">{{ t('checkout.subtitle') }}</p>
+          <p v-if="cartItems.length" class="mt-1 text-sm text-muted-foreground">{{ t('checkout.subtitle') }}</p>
         </div>
         <CheckoutSteps
+          v-if="cartItems.length"
           plain
           class="w-full sm:w-[26rem]"
           current-step="checkout"

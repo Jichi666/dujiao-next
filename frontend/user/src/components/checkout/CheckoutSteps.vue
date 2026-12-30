@@ -6,7 +6,7 @@
   >
     <template v-for="(step, idx) in steps" :key="step.key">
       <li
-        class="flex items-center gap-2"
+        class="flex min-w-0 items-center gap-1.5 sm:gap-2"
         :class="idx === 0 ? '' : 'flex-1'"
         :aria-current="step.status === 'current' ? 'step' : undefined"
       >
@@ -14,11 +14,11 @@
           v-if="idx > 0"
           aria-hidden="true"
           class="flex-1 h-0.5 rounded-full transition-colors"
-          :class="step.status === 'upcoming' ? 'bg-muted' : plain ? 'bg-foreground' : 'bg-primary'"
+          :class="step.status === 'upcoming' ? 'bg-border' : plain ? 'bg-foreground' : 'bg-primary'"
         ></div>
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-2">
           <span
-            class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-colors"
+            class="w-6 h-6 shrink-0 sm:h-7 sm:w-7 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-colors"
             :class="step.status === 'upcoming'
               ? 'border-border text-muted-foreground'
               : plain ? 'border-transparent bg-foreground text-background' : 'border-transparent bg-primary text-primary-foreground'"
@@ -27,7 +27,7 @@
             <span v-else>{{ idx + 1 }}</span>
           </span>
           <span
-            class="text-sm font-medium hidden sm:inline"
+            class="text-xs font-medium sm:text-sm"
             :class="step.status !== 'upcoming' ? 'text-foreground' : 'text-muted-foreground'"
           >
             {{ step.label }}

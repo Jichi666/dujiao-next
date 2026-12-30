@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { productAPI, categoryAPI } from '../api'
 import { buildCategoryGroups, createCategoryMap, normalizeCategoryParentId, type PublicCategory } from '../utils/category'
@@ -43,6 +43,7 @@ export function useProductList(options: UseProductListOptions = {}) {
   // 不能用 currentPage / searchQuery 比对：它们可能已被 changePage、清空搜索等提前改写过。
   let appliedPage = 1
   let appliedKeyword = ''
+  let requestVersion = 0
 
   const isParentExpanded = (categoryId: number) => {
     return expandedParentIds.value.includes(categoryId)
@@ -124,6 +125,7 @@ export function useProductList(options: UseProductListOptions = {}) {
   }
 
   const loadProducts = async () => {
+    const version = ++requestVersion
     loading.value = true
     resetListScrollSignal()
     const page = currentPage.value
@@ -142,6 +144,7 @@ export function useProductList(options: UseProductListOptions = {}) {
         params.search = keyword
       }
       const response = await productAPI.list(params)
+      if (version !== requestVersion) return
       products.value = response.data.data || []
       if (response.data.pagination) {
         totalPages.value = response.data.pagination.total_page || 0
@@ -157,10 +160,16 @@ export function useProductList(options: UseProductListOptions = {}) {
         return
       }
     } catch (error) {
+      if (version !== requestVersion) return
+      products.value = []
+      total.value = 0
+      totalPages.value = 0
       console.error('Failed to load products:', error)
     } finally {
-      loading.value = false
-      resolveListScrollSignal()
+      if (version === requestVersion) {
+        loading.value = false
+        resolveListScrollSignal()
+      }
     }
   }
 
@@ -174,6 +183,12 @@ export function useProductList(options: UseProductListOptions = {}) {
   }
 
   const debouncedLoadProducts = debounceAsync(loadProducts, 300)
+  const scheduleLoad = () => {
+    // 防抖期间也要让旧请求失效，避免旧结果和新筛选条件同时显示。
+    requestVersion++
+    loading.value = true
+    debouncedLoadProducts()
+  }
 
   const changePage = (page: number) => {
     if (page < 1 || page > totalPages.value) return
@@ -188,7 +203,7 @@ export function useProductList(options: UseProductListOptions = {}) {
     searchQuery.value = ''
     if (!syncQuery()) {
       currentPage.value = 1
-      debouncedLoadProducts()
+      scheduleLoad()
     }
   }
 
@@ -196,7 +211,7 @@ export function useProductList(options: UseProductListOptions = {}) {
     currentPage.value = 1
     // 关键词没变时 URL 不变，watch(route.query.q) 不会触发，需主动加载一次
     if (!syncQuery()) {
-      debouncedLoadProducts()
+      scheduleLoad()
     }
   }
 
@@ -232,7 +247,7 @@ export function useProductList(options: UseProductListOptions = {}) {
     if (initializing) return
     currentPage.value = 1
     syncExpandedCategoryState()
-    debouncedLoadProducts()
+    scheduleLoad()
 
     if (selectedCategory.value) {
       const matched = categories.value.find((category) => category.id === selectedCategory.value)
@@ -279,7 +294,7 @@ export function useProductList(options: UseProductListOptions = {}) {
       if (initializing) return
       const page = readPageFromQuery()
       const keyword = readKeywordFromQuery()
-      if (page === appliedPage && keyword === appliedKeyword) return
+      if (page === appliedPage && keyword === appliedKeyword && searchQuery.value.trim() === keyword && currentPage.value === page) return
       const keywordChanged = keyword !== appliedKeyword
       currentPage.value = page
       // 只在 URL 与输入框真正不一致时回写（后退/前进、外部链接）。
@@ -287,7 +302,7 @@ export function useProductList(options: UseProductListOptions = {}) {
       if (searchQuery.value.trim() !== keyword) {
         searchQuery.value = keyword
       }
-      debouncedLoadProducts()
+      scheduleLoad()
       // 关键词变化时已回到第 1 页并重置列表，不需要额外滚动
       if (!keywordChanged) {
         window.scrollTo({ top: getScrollTop(), behavior: 'smooth' })
@@ -306,8 +321,10 @@ export function useProductList(options: UseProductListOptions = {}) {
       searchQuery.value = keyword
     }
     currentPage.value = readPageFromQuery()
-    await loadProducts()
+    // 先让路由恢复触发的监听器执行完，再允许用户在首个请求期间切换分类。
+    await nextTick()
     initializing = false
+    await loadProducts()
   }
 
   const cleanup = () => {
